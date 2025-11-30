@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lịch Học Chi Tiết Theo Ngày</title>
+    <style>
+      body {
+        font-family: "Segoe UI", sans-serif;
+        background-color: #f4f4f9;
+        padding: 20px;
+      }
+
+      .controls {
+        text-align: center;
+        margin-bottom: 20px;
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 15px;
+        flex-wrap: wrap;
+      }
+
+      select {
+        padding: 10px;
+        font-size: 16px;
+        border-radius: 5px;
+        border: 1px solid #ccc;
+        width: 320px;
+        cursor: pointer;
+      }
+
+      button {
+        padding: 10px 20px;
+        font-size: 16px;
+        border: none;
+        border-radius: 5px;
+        background-color: #2196f3;
+        color: white;
+        cursor: pointer;
+        transition: background 0.3s;
+        font-weight: bold;
+      }
+
+      button:hover {
+        background-color: #1976d2;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: #fff;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        table-layout: fixed;
+        margin-top: 10px;
+      }
+      th,
+      td {
+        border: 1px solid #e0e0e0;
+        text-align: center;
+        padding: 5px;
+        height: 50px;
+        vertical-align: middle;
+      }
+
+      /* Header style mới */
+      th {
+        background-color: #4caf50;
+        color: white;
+        font-size: 14px;
+        padding: 8px;
+      }
+      .day-title {
+        display: block;
+        text-transform: uppercase;
+        font-weight: bold;
+      }
+      .date-sub {
+        display: block;
+        font-size: 12px;
+        font-weight: normal;
+        color: #e8f5e9;
+        margin-top: 4px;
+        background: rgba(0, 0, 0, 0.1);
+        border-radius: 10px;
+        padding: 2px 0;
+        width: 60%;
+        margin-left: auto;
+        margin-right: auto;
+      }
+
+      .period-col {
+        width: 40px;
+        background: #f8f9fa;
+        font-weight: bold;
+        color: #555;
+      }
+      .break {
+        background-color: #fff3e0;
+        color: #e65100;
+        font-weight: bold;
+        height: 35px;
+        font-size: 14px;
+        letter-spacing: 1px;
+      }
+
+      /* Style ô môn học */
+      .class-cell {
+        color: white;
+        padding: 8px;
+        border-radius: 6px;
+        font-size: 13px;
+        text-align: left;
+        box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.15);
+        transition: transform 0.2s;
+      }
+      .class-cell:hover {
+        transform: scale(1.02);
+        z-index: 5;
+        position: relative;
+      }
+
+      .c-name {
+        display: block;
+        font-weight: bold;
+        margin-bottom: 5px;
+        font-size: 14px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+        padding-bottom: 3px;
+      }
+      .c-info {
+        display: block;
+        font-size: 12px;
+        margin-bottom: 2px;
+      }
+
+      /* Màu môn học */
+      .color-1 {
+        background-color: #e74c3c;
+      }
+      .color-2 {
+        background-color: #3498db;
+      }
+      .color-3 {
+        background-color: #9b59b6;
+      }
+      .color-4 {
+        background-color: #1abc9c;
+      }
+      .color-5 {
+        background-color: #f39c12;
+      }
+      .color-6 {
+        background-color: #2ecc71;
+      }
+      .color-7 {
+        background-color: #34495e;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="controls">
+      <button onclick="changeWeek(-1)">❮ Tuần trước</button>
+
+      <div>
+        <select id="weekSelect" onchange="renderSchedule()"></select>
+        <div id="weekRangeDisplay" style="display: none"></div>
+      </div>
+
+      <button onclick="changeWeek(1)">Tuần sau ❯</button>
+    </div>
+
+    <table id="scheduleTable">
+      <thead>
+        <tr>
+          <th style="width: 40px">Tiết</th>
+          <th id="h-2">
+            <span class="day-title">Thứ 2</span><span class="date-sub"></span>
+          </th>
+          <th id="h-3">
+            <span class="day-title">Thứ 3</span><span class="date-sub"></span>
+          </th>
+          <th id="h-4">
+            <span class="day-title">Thứ 4</span><span class="date-sub"></span>
+          </th>
+          <th id="h-5">
+            <span class="day-title">Thứ 5</span><span class="date-sub"></span>
+          </th>
+          <th id="h-6">
+            <span class="day-title">Thứ 6</span><span class="date-sub"></span>
+          </th>
+          <th id="h-7">
+            <span class="day-title">Thứ 7</span><span class="date-sub"></span>
+          </th>
+          <th id="h-8">
+            <span class="day-title">CN</span><span class="date-sub"></span>
+          </th>
+        </tr>
+      </thead>
+      <tbody id="scheduleBody"></tbody>
+    </table>
+
+    <script>
+      // Dữ liệu lịch học
+      const scheduleData = [
+        {
+          name: "An toàn mạng máy tính (LT)",
+          day: 2,
+          startPeriod: 10,
+          endPeriod: 12,
+          room: "B204",
+          teacher: "Lê Anh Tuấn",
+          startDate: "2026-01-12",
+          endDate: "2026-04-13",
+          color: "color-1",
+        },
+        {
+          name: "Hạ tầng mạng (LT)",
+          day: 2,
+          startPeriod: 4,
+          endPeriod: 6,
+          room: "A301",
+          teacher: "Ngô Quốc Huy",
+          startDate: "2026-01-12",
+          endDate: "2026-06-08",
+          color: "color-2",
+        },
+
+        {
+          name: "TH Phân tích lỗ hổng (Đợt 1)",
+          day: 4,
+          startPeriod: 7,
+          endPeriod: 11,
+          room: "A104",
+          teacher: "Nguyễn Thị Hồng Thảo",
+          startDate: "2026-03-11",
+          endDate: "2026-03-18",
+          color: "color-5",
+        },
+        {
+          name: "TH Phân tích lỗ hổng (Đợt 2)",
+          day: 4,
+          startPeriod: 7,
+          endPeriod: 11,
+          room: "A101",
+          teacher: "Nguyễn Thị Hồng Thảo",
+          startDate: "2026-03-25",
+          endDate: "2026-06-10",
+          color: "color-5",
+        },
+
+        {
+          name: "TH Hệ thống phát hiện xâm nhập (Đợt 1)",
+          day: 4,
+          startPeriod: 2,
+          endPeriod: 6,
+          room: "A210",
+          teacher: "Ngô Quốc Huy",
+          startDate: "2026-03-18",
+          endDate: "2026-03-18",
+          color: "color-3",
+        },
+        {
+          name: "TH Hệ thống phát hiện xâm nhập (Đợt 2)",
+          day: 4,
+          startPeriod: 2,
+          endPeriod: 6,
+          room: "A103",
+          teacher: "Ngô Quốc Huy",
+          startDate: "2026-03-25",
+          endDate: "2026-04-22",
+          color: "color-3",
+        },
+
+        {
+          name: "HT Phát hiện & Ngăn ngừa (LT)",
+          day: 5,
+          startPeriod: 1,
+          endPeriod: 3,
+          room: "B201",
+          teacher: "Trần Đắc Tốt",
+          startDate: "2026-01-15",
+          endDate: "2026-04-16",
+          color: "color-4",
+        },
+        {
+          name: "Phân tích lỗ hổng (LT)",
+          day: 5,
+          startPeriod: 4,
+          endPeriod: 6,
+          room: "B201",
+          teacher: "Trần Đắc Tốt",
+          startDate: "2026-01-15",
+          endDate: "2026-04-16",
+          color: "color-5",
+        },
+        {
+          name: "Lập trình mã nguồn mở",
+          day: 5,
+          startPeriod: 7,
+          endPeriod: 11,
+          room: "A204",
+          teacher: "Vũ Phú Lộc",
+          startDate: "2026-02-05",
+          endDate: "2026-03-19",
+          color: "color-7",
+        },
+
+        {
+          name: "Bảo mật web & Ứng dụng",
+          day: 7,
+          startPeriod: 4,
+          endPeriod: 6,
+          room: "A402",
+          teacher: "Võ Hoàng Hải",
+          startDate: "2026-01-17",
+          endDate: "2026-06-13",
+          color: "color-6",
+        },
+        {
+          name: "TH Hạ tầng mạng",
+          day: 7,
+          startPeriod: 7,
+          endPeriod: 11,
+          room: "A105",
+          teacher: "Bùi Duy Cương",
+          startDate: "2026-03-28",
+          endDate: "2026-05-30",
+          color: "color-2",
+        },
+
+        {
+          name: "TH An toàn mạng (Đợt 1)",
+          day: 8,
+          startPeriod: 2,
+          endPeriod: 6,
+          room: "A103",
+          teacher: "Lê Anh Tuấn",
+          startDate: "2026-02-01",
+          endDate: "2026-03-22",
+          color: "color-1",
+        },
+        {
+          name: "TH An toàn mạng (Đợt 2)",
+          day: 8,
+          startPeriod: 2,
+          endPeriod: 6,
+          room: "A102",
+          teacher: "Lê Anh Tuấn",
+          startDate: "2026-03-29",
+          endDate: "2026-06-14",
+          color: "color-1",
+        },
+      ];
+
+      // Tạo danh sách tuần
+      const startDate = new Date("2026-01-12");
+      const endDate = new Date("2026-06-15");
+
+      // NGHỈ TẾT: 09/02/2026 đến 08/03/2026
+      const tetStart = new Date("2026-02-09");
+      const tetEnd = new Date("2026-03-08");
+
+      const weekSelect = document.getElementById("weekSelect");
+      let current = new Date(startDate);
+      let weekCount = 1;
+
+      function formatDateSimple(d) {
+        return `${d.getDate()}/${d.getMonth() + 1}`;
+      }
+
+      // Sinh option tuần, không tăng số tuần trong khoảng nghỉ Tết
+      while (current <= endDate) {
+        let option = document.createElement("option");
+        let endOfWeek = new Date(current);
+        endOfWeek.setDate(current.getDate() + 6);
+
+        if (current >= tetStart && current <= tetEnd) {
+          option.value = current.toISOString().split("T")[0];
+          option.text = `Nghỉ Tết (Từ ${formatDateSimple(current)})`;
+          weekSelect.add(option);
+
+          current.setDate(current.getDate() + 7);
+          continue; // không tăng weekCount
+        }
+
+        let label = `Tuần ${weekCount} (Từ ${formatDateSimple(current)})`;
+        option.value = current.toISOString().split("T")[0];
+        option.text = label;
+        weekSelect.add(option);
+
+        current.setDate(current.getDate() + 7);
+        weekCount++;
+      }
+
+      function changeWeek(offset) {
+        const select = document.getElementById("weekSelect");
+        let newIndex = select.selectedIndex + offset;
+        if (newIndex >= 0 && newIndex < select.options.length) {
+          select.selectedIndex = newIndex;
+          renderSchedule();
+        }
+      }
+
+      function renderSchedule() {
+        const selectedDateStr = document.getElementById("weekSelect").value;
+        const selectedDate = new Date(selectedDateStr);
+        const endOfSelectedWeek = new Date(selectedDate);
+        endOfSelectedWeek.setDate(selectedDate.getDate() + 6);
+
+        // Ẩn môn trong tuần nghỉ Tết
+        const data =
+          selectedDate >= tetStart && selectedDate <= tetEnd
+            ? []
+            : scheduleData;
+
+        // Cập nhật ngày tháng trên tiêu đề cột (Thứ 2 ... CN)
+        for (let i = 0; i <= 6; i++) {
+          let currentDayDate = new Date(selectedDate);
+          currentDayDate.setDate(selectedDate.getDate() + i);
+          let thId = `h-${i + 2}`;
+          let thElement = document.getElementById(thId);
+          if (thElement) {
+            thElement.querySelector(".date-sub").innerText =
+              formatDateSimple(currentDayDate);
+          }
+        }
+
+        const tbody = document.getElementById("scheduleBody");
+        tbody.innerHTML = "";
+
+        for (let i = 1; i <= 12; i++) {
+          if (i === 7) {
+            let trBreak = document.createElement("tr");
+            trBreak.className = "break";
+            trBreak.innerHTML = `<td colspan="8">NGHỈ TRƯA</td>`;
+            tbody.appendChild(trBreak);
+          }
+
+          let tr = document.createElement("tr");
+          let tdPeriod = document.createElement("td");
+          tdPeriod.className = "period-col";
+          tdPeriod.innerText = i;
+          tr.appendChild(tdPeriod);
+
+          for (let d = 2; d <= 8; d++) {
+            let td = document.createElement("td");
+
+            let subjectsToday = data.filter((s) => {
+              let sDate = new Date(s.startDate);
+              let eDate = new Date(s.endDate);
+              let isTimeValid =
+                sDate <= endOfSelectedWeek && eDate >= selectedDate;
+              return (
+                isTimeValid &&
+                s.day === d &&
+                i >= s.startPeriod &&
+                i <= s.endPeriod
+              );
+            });
+
+            if (subjectsToday.length > 0) {
+              let sub = subjectsToday[0];
+              if (i === sub.startPeriod) {
+                td.rowSpan = sub.endPeriod - sub.startPeriod + 1;
+                td.className = `class-cell ${sub.color}`;
+                td.innerHTML = `
+                  <span class="c-name">${sub.name}</span>
+                  <span class="c-info">📍 ${sub.room}</span>
+                  <span class="c-info">👨‍🏫 ${sub.teacher}</span>
+                `;
+                tr.appendChild(td);
+              }
+            } else {
+              let isCovered = false;
+              data.forEach((s) => {
+                let sDate = new Date(s.startDate);
+                let eDate = new Date(s.endDate);
+                let isTimeValid =
+                  sDate <= endOfSelectedWeek && eDate >= selectedDate;
+                if (
+                  isTimeValid &&
+                  s.day === d &&
+                  s.startPeriod < i &&
+                  s.endPeriod >= i
+                ) {
+                  isCovered = true;
+                }
+              });
+
+              if (!isCovered) {
+                tr.appendChild(td);
+              }
+            }
+          }
+          tbody.appendChild(tr);
+        }
+      }
+
+      // Khởi tạo
+      renderSchedule();
+    </script>
+  </body>
+</html>
